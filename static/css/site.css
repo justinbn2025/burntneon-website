@@ -85,7 +85,7 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; min-block-si
 input[type="range"]:disabled { opacity: 0.45; cursor: default; }
 
 /* Header, and the waveform that fills from the left as the page scrolls */
-.site-header { position: sticky; top: 0; z-index: 50; background: rgba(14, 14, 15, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.site-header { position: sticky; top: 0; z-index: 50; background: rgba(14, 14, 15, 0.94); border-bottom: 1px solid var(--line); }
 .nav-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "logo nav cta"; align-items: center; gap: 0.25rem 1.5rem; padding-block: 0.6rem 0.5rem; }
 .logo { grid-area: logo; }
 .site-header nav { grid-area: nav; justify-self: end; }
