@@ -231,3 +231,41 @@ sites, so they need no entry.
 
 On the published site the pages link to each other without `.html` (`/film`, `/music`). A build
 on your own computer keeps `.html` in its links, because pages opened from disk need it.
+
+## How much traffic the site can take
+
+Worked out on 26 November 2026; the sizes below change whenever the reel or the samples do.
+
+**The ceiling.** GitHub Pages allows about 100 GB of data a month. It is a soft limit: nothing
+switches off at 100 GB, but GitHub gets in touch if a site stays well over it. The published site
+may be at most 1 GB (it is about 115 MB), and no single file may be over 100 MB.
+
+**What a visit costs.**
+
+| What the visitor does | Data |
+|---|---|
+| Opens a page for the first time (images and fonts included) | 0.5 to 1.5 MB |
+| Opens further pages | less: shared files are already saved by the browser |
+| Watches the whole sound reel | about 71 MB |
+| Plays one music sample to the end | 1 to 8 MB (all of them: about 32 MB) |
+
+The reel and the audio download only when someone presses play, so a visitor who just reads
+costs almost nothing.
+
+**What that buys in a month.**
+
+- Reading only: on the order of 80,000 page loads.
+- Everyone watching the entire reel: about 1,400 full plays.
+- A realistic mix (a couple of pages each, about a third watching half the reel, some playing a
+  sample): roughly 6,000 to 8,000 visitors. This rests on guesses about behaviour; treat it as an
+  order of magnitude.
+
+**Sudden spikes are fine.** The site is plain files served from GitHub's network, with no server
+of its own to overload. The only limit is the monthly total, and the reel is nearly all of it.
+
+**If the reel ever takes off,** or the repository gets large: move the reel out of this
+repository. `"video"` in `content/site.json` accepts a full web address, the way the podcast
+samples already load from the separate `burntneon-website-assets` repository. Each new cut of the
+reel adds 60 to 70 MB to this repository's history for good (the history was about 200 MB on this
+date); GitHub recommends staying under 1 GB.
+
