@@ -84,6 +84,8 @@
   var touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   var AC = window.AudioContext || window.webkitAudioContext;
   var vol = 0.75, volWatch = [], meterKick = function () {};
+  var sounding = [];                                    // one check per player: is it playing right now?
+  function anySounding() { for (var i = 0; i < sounding.length; i++) if (sounding[i]()) return true; return false; }
   var ctx = null, out = null, taps = null;
   if (!touch) {
     try {
@@ -106,7 +108,7 @@
         taps.forEach(function (a, i) { a.fftSize = 1024; split.connect(a, i); });
       } catch (e) { taps = null; }
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running' && ctx.resume) ctx.resume();      // Safari also parks it as "interrupted" after a tab switch
     meterKick();
     return ctx;
   }
@@ -141,7 +143,7 @@
   each('.master', function (strip) {
     var fader = strip.querySelector('.m-fader'), read = strip.querySelector('.m-read');
     var bars = Array.prototype.map.call(strip.querySelectorAll('.m-meter'), function (m) { return m.querySelectorAll('i'); });
-    var shown = [0, 0], lit = [-1, -1], quiet = 0, running = false, frame = 0, buf = null;
+    var shown = [0, 0], lit = [-1, -1], lastLoud = 0, running = false, frame = 0, buf = null;
     function show() {
       var pct = Math.round(vol * 100);
       fader.style.setProperty('--v', vol);
@@ -187,11 +189,13 @@
           paintMeter(ch, shown[ch]);
         }
         strip.classList.toggle('live', any);
-        quiet = any ? 0 : quiet + 1;
+        if (any) lastLoud = Date.now();
       }
-      if (quiet < 90 * (calm ? 0.125 : 1)) requestAnimationFrame(tick); else running = false;
+      // Keep going while anything is playing (a file still loading, or a silent gap in a reel, must not
+      // switch the meters off for good), and for a moment after, so they fall back to rest.
+      if (anySounding() || Date.now() - lastLoud < 1500) requestAnimationFrame(tick); else running = false;
     }
-    meterKick = function () { quiet = 0; if (!running && taps) { running = true; requestAnimationFrame(tick); } };
+    meterKick = function () { lastLoud = Date.now(); if (!running && taps) { running = true; requestAnimationFrame(tick); } };
     volWatch.push(show); show();
   });
 
@@ -226,7 +230,9 @@
       audio.preload = 'auto';
       level();
       ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended'].forEach(function (ev) { audio.addEventListener(ev, paint); });
+      audio.addEventListener('playing', function () { if (routed && ctx) getCtx(); });      // sound has really started: make sure the meters are running
     }
+    sounding.push(function () { return !!(audio && !audio.paused); });
     stoppers.push(stop);
     button.addEventListener('click', function () {
       ready();
@@ -307,6 +313,7 @@
       s.offset = pos(); s.playing = false; stopNodes(); cancelAnimationFrame(s.raf); paint(); paintTime();
     }
     stoppers.push(pause);
+    sounding.push(function () { return s.playing; });
     function load() {
       if (s.buffers) return Promise.resolve();
       if (!s.loading) {
