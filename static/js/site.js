@@ -143,7 +143,7 @@
   each('.master', function (strip) {
     var fader = strip.querySelector('.m-fader'), read = strip.querySelector('.m-read');
     var bars = Array.prototype.map.call(strip.querySelectorAll('.m-meter'), function (m) { return m.querySelectorAll('i'); });
-    var shown = [0, 0], lit = [-1, -1], lastLoud = 0, running = false, frame = 0, buf = null;
+    var shown = [0, 0], lit = [-1, -1], lastLoud = 0, lastTick = 0, lastError = '', running = false, frame = 0, buf = null;
     function show() {
       var pct = Math.round(vol * 100);
       fader.style.setProperty('--v', vol);
@@ -176,7 +176,8 @@
     }
     function tick() {
       var any = false, ch, i, peak, db, want;
-      frame++;
+      frame++; lastTick = Date.now();
+      try {
       if (taps && (!calm || frame % 8 === 0)) {            // "less motion": the meters step a few times a second
         for (ch = 0; ch < 2; ch++) {
           if (!buf) buf = new Float32Array(taps[ch].fftSize);
@@ -191,11 +192,26 @@
         strip.classList.toggle('live', any);
         if (any) lastLoud = Date.now();
       }
+      } catch (e) { lastError = String(e); }              // one bad frame must not stop the meters for good
       // Keep going while anything is playing (a file still loading, or a silent gap in a reel, must not
       // switch the meters off for good), and for a moment after, so they fall back to rest.
       if (anySounding() || Date.now() - lastLoud < 1500) requestAnimationFrame(tick); else running = false;
     }
-    meterKick = function () { lastLoud = Date.now(); if (!running && taps) { running = true; requestAnimationFrame(tick); } };
+    // Start the meters, or restart them if their loop has stalled (no frame for over a second while marked as running).
+    meterKick = function () {
+      lastLoud = Date.now();
+      if (taps && (!running || Date.now() - lastTick > 1000)) { running = true; lastTick = Date.now(); requestAnimationFrame(tick); }
+    };
+    // For tracking down a dark meter: type bnMeters() in the browser console while it is happening.
+    window.bnMeters = function () {
+      var peaks = (taps || []).map(function (a) {
+        var b = new Float32Array(a.fftSize), m = 0, i; a.getFloatTimeDomainData(b);
+        for (i = 0; i < b.length; i++) if (Math.abs(b[i]) > m) m = Math.abs(b[i]);
+        return +m.toFixed(4);
+      });
+      return { engine: ctx ? ctx.state : 'not started', loopRunning: running, msSinceLastFrame: Date.now() - lastTick,
+               signalAtMeters: peaks, somethingPlaying: anySounding(), volume: vol, lastError: lastError };
+    };
     volWatch.push(show); show();
   });
 
@@ -231,6 +247,7 @@
       level();
       ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended'].forEach(function (ev) { audio.addEventListener(ev, paint); });
       audio.addEventListener('playing', function () { if (routed && ctx) getCtx(); });      // sound has really started: make sure the meters are running
+      audio.addEventListener('timeupdate', function () { if (routed && ctx && !audio.paused) meterKick(); });   // and keep checking while it plays
     }
     sounding.push(function () { return !!(audio && !audio.paused); });
     stoppers.push(stop);
