@@ -620,7 +620,7 @@
     }
     playBtn.addEventListener('click', toggle);
     v.addEventListener('click', toggle);
-    full.addEventListener('click', toggleFull);
+    full.addEventListener('click', function (ev) { toggleFull(); if (ev.detail) full.blur(); });
     document.addEventListener('fullscreenchange', fullChanged);
     document.addEventListener('webkitfullscreenchange', fullChanged);
     v.addEventListener('play', function () {
@@ -664,6 +664,7 @@
         v.currentTime = to;
         if (v.paused) { stopOthers(stop); v.play(); }
         paint();
+        if (ev.detail) seg.blur();                        // clicked with a pointer: let go of the marker, so Space pauses instead of jumping back here
       });
     });
     box.addEventListener('keydown', function (ev) {
@@ -671,6 +672,19 @@
         v.currentTime = Math.min(dur() || 0, Math.max(0, v.currentTime + (ev.key === 'ArrowRight' ? 5 : -5)));
         ev.preventDefault();
       } else if (ev.key === 'f' || ev.key === 'F') toggleFull();
+    });
+    // Space bar: play and pause, as on most video players. Only once the reel has been started and while some of
+    // it is on screen (or it is full screen); until then Space scrolls the page as usual. A focused button, link or
+    // field keeps the key for itself, so the keyboard still works every control the normal way.
+    document.addEventListener('keydown', function (ev) {
+      if ((ev.key !== ' ' && ev.code !== 'Space') || ev.repeat || ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      var at = document.activeElement;
+      if (at && at !== document.body && at !== document.documentElement && at !== box && at !== v) return;
+      if (!box.classList.contains('started')) return;
+      var r = box.getBoundingClientRect();
+      if (!inFull() && (r.bottom <= 0 || r.top >= window.innerHeight)) return;
+      ev.preventDefault();
+      toggle();
     });
     if (v.readyState >= 1) { shape(); layout(); }
     paint();
