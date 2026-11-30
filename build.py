@@ -165,6 +165,16 @@ def share_image(page):
             '<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="%s">\n' % (src, alt, src))
 
 
+def site_ld(page):
+    """Home page only: tells search engines the site's name, so results show "BURNT NEON Productions" as the
+    site name above the link (Google reads this block; og:site_name is only its fallback). It is data, not a
+    script that runs, so the page's script rules do not apply to it."""
+    if page != "home":
+        return ""
+    data = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE["name"], "url": SITE["url"] + "/"}
+    return '<script type="application/ld+json">%s</script>\n' % json.dumps(data).replace("</", "<\\/")
+
+
 def layout(page, title, description, body):
     short = PAGES["shared"].get("menu_on_phones", {})
 
@@ -205,7 +215,7 @@ def layout(page, title, description, body):
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}/{path}">
 <meta property="og:site_name" content="{site_name}">
-{share}<link rel="icon" href="favicon.ico" sizes="48x48">
+{site_ld}{share}<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 @@FONTPRELOAD@@<link rel="stylesheet" href="css/site.css?v={ver}">
@@ -237,7 +247,7 @@ def layout(page, title, description, body):
 </body>
 </html>
 """.format(csp=csp, title=e(title), desc=e(description), url=SITE["url"], path=path, page=page,
-           site_name=e(SITE["name"]), share=share_image(page),
+           site_name=e(SITE["name"]), share=share_image(page), site_ld=site_ld(page),
            mail_label=e(PAGES["shared"].get("footer_email", "Email:")), mail_plain=e(SITE["email"]),
            defs=wave_defs(), ver=VERSION, nav=nav, logo=logo(), skip=e(PAGES["shared"]["skip_link"]),
            menu_button=e(PAGES["shared"]["menu_button"]), mail=mailto("", page), wave=WAVE_USE, body=body,
