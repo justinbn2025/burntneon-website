@@ -355,10 +355,12 @@ def film_reel():
             for x in creds if x.get("text"))
         own = ('<a class="rc-link rc-own" href="%s"%s>%s%s<span class="sr-only"> (opens in a new tab)</span></a>'
                % (e(c["link"]), NEW_TAB, e(c.get("link_text") or link_text), EXTERNAL) if c.get("link") else "")
-        if not (items or own):
+        # An optional note about the clip itself (say, that it was re-cut for the reel), in quieter type under the credits.
+        note = '<p class="rc-note">%s</p>' % t(c["note"]) if c.get("note") else ""
+        if not (items or own or note):
             return ""
-        main = ('<div class="rc-main"><span class="rc-label">%s</span><div class="rc-items">%s</div></div>'
-                % (t(w.get("credits_label", "Credits")), items) if items else "")
+        label = '<span class="rc-label">%s</span><div class="rc-items">%s</div>' % (t(w.get("credits_label", "Credits")), items) if items else ""
+        main = '<div class="rc-main">%s%s</div>' % (label, note) if (label or note) else ""
         return main + own
     cards = [clip_card(c) for c in chapters]
     card_html = ""

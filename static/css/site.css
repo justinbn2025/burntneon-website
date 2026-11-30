@@ -703,6 +703,8 @@ ol.strips { list-style: none; padding: 0; margin-bottom: 0; }
 .rc-item + .rc-item { padding-left: 1.75rem; border-left: 1px solid #34343a; }
 .rc-text { color: var(--text); font-size: 0.875rem; line-height: 1.4; }      /* the same size as your role on the picture, so neither credit outranks the other */
 .rc-link { font-size: 0.8125rem; font-weight: 600; }
+.rc-note { margin: 0.875rem 0 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }      /* about the clip itself, so it reads as a footnote, not as a credit */
+.rc-main > .rc-note:first-child { margin-top: 0; }
 .rc-own { margin-left: auto; white-space: nowrap; }
 .rs-time { margin-left: auto; font-size: 0.8125rem; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rs-full { align-self: center; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; padding: 0; border: 1px solid transparent; border-radius: 0.25rem;

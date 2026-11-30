@@ -161,6 +161,10 @@ else goes in a card under the timeline, which changes with the clip. Give a clip
 link has no card. The two labels are `"role_label"` and `"credits_label"` under `"film"` > `"reel"`
 in `content/pages.json`.
 
+A clip can also carry a `"note"`: one line about the clip itself, shown in smaller, quieter type under
+its credits. Use it when the footage is not as the film presents it, for example
+`"note": "Excerpts from three scenes, re-edited for this reel."`
+
 1. Put the video in `static/video/` (an `.mp4`, H.264 with AAC sound, under 100 MB) and a thumbnail
    for it in `static/img/` (the picture shown until play is pressed).
 2. In `content/site.json`, under `"reels"` > `"film"`, fill in `"video"` and `"thumbnail"` with the
