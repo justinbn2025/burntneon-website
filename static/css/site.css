@@ -855,7 +855,8 @@ ol.strips { list-style: none; padding: 0; margin-bottom: 0; }
 .rv-prev, .rv-next { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; padding: 0; border-radius: 50%; border: 1px solid var(--accent);
   background: var(--panel); color: var(--text); cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s; }
 .rv-prev svg, .rv-next svg { inline-size: 1.125rem; block-size: 1.125rem; }
-.rv-prev:hover:not(:disabled), .rv-next:hover:not(:disabled) { background: var(--accent); color: var(--ink); }
+@media (hover: hover) { .rv-prev:hover:not(:disabled), .rv-next:hover:not(:disabled) { background: var(--accent); color: var(--ink); } }      /* pointer only: on a touch screen a tap leaves "hover" stuck, and the arrow stayed filled */
+.rv-prev:active:not(:disabled), .rv-next:active:not(:disabled) { background: var(--accent); color: var(--ink); }      /* filled only while pressed, so a tap is still acknowledged */
 .rv-prev:disabled, .rv-next:disabled { opacity: 0.3; cursor: default; }
 button.btn { cursor: pointer; }   /* a real button does not get the pointing hand by itself */
 /* stand-ins for the first and last reviews, used only while the row loops round */
