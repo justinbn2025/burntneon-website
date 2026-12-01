@@ -368,8 +368,18 @@ img.hero-bg-home, img.hero-bg-music, img.hero-bg-film, img.hero-bg-podcasts { op
 .player-title { font-weight: 600; font-size: 0.9375rem; }
 .player-sub { color: var(--muted); font-size: 0.8125rem; }
 /* Music samples: genre as the title, song and artist on one line, then a tag per role */
-.player-rich { align-items: start; }
-.player-rich .play { margin-top: 0.125rem; }
+.player-rich { align-items: start; row-gap: 0; }
+/* The time sits beside the genre only; the song line and the role tags run the full width under it, so the
+   time growing from "2:37" to "0:13 / 2:37" on play can't squeeze them onto another line. */
+.player-rich .player-meta { display: contents; }
+.player-rich .play { margin-top: 0.125rem; grid-area: 1 / 1 / span 3 / auto; }
+.player-rich .player-title { grid-area: 1 / 2; min-inline-size: 0; }
+.player-rich .player-time { grid-area: 1 / 3; }
+.player-rich .player-sub, .player-rich .player-roles { grid-column: 2 / -1; }
+.player-rich .player-sub { grid-row: 2; }
+.player-rich .player-roles { grid-row: 3; }
+.player-rich .player-seek { grid-row: 4; margin-top: 0.25rem; }
+.player-rich .player-foot { grid-row: 5; margin-top: 0.5rem; }
 .player-rich .player-time { padding-top: 0.25rem; }
 .player-rich .player-title { font-weight: 700; font-size: 0.96875rem; }
 .player-rich .player-sub { font-size: 0.84375rem; margin-top: 0.0625rem; }
