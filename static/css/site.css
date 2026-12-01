@@ -726,8 +726,8 @@ ol.strips { list-style: none; padding: 0; margin-bottom: 0; }
 .rs-seg.aim i::before { opacity: 1; }
 .rs-seg i { display: block; position: relative; block-size: 3px; border-radius: 2px; overflow: hidden; background: rgba(255, 250, 240, 0.18); }
 .rs-seg i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left center; transform: scaleX(var(--f, 0)); }
-.rs-seg span { display: flex; gap: 0.5rem; align-items: baseline; white-space: nowrap; overflow: hidden; }
-.rs-seg em { font-style: normal; font-size: 0.6875rem; letter-spacing: 0.1em; color: #6f6c67; font-variant-numeric: tabular-nums; }
+.rs-seg span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }      /* a name too long for its clip's share of the line ends in an ellipsis */
+.rs-seg em { margin-right: 0.5rem; font-style: normal; font-size: 0.6875rem; letter-spacing: 0.1em; color: #6f6c67; font-variant-numeric: tabular-nums; }
 .rs-seg span { font-size: 0.9375rem; }
 .rs:not(.started) .rs-seg { color: var(--soft); }      /* before anything plays, every clip's name reads clearly, with its number in orange */
 .rs:not(.started) .rs-seg em { color: var(--accent); }
