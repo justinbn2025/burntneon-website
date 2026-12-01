@@ -236,7 +236,8 @@ input[type="range"]:disabled { opacity: 0.45; cursor: default; }
 .split-head > a { font-size: 0.9375rem; font-weight: 600; padding-block: 0.6rem; }
 
 /* Hero: text beside a card where there is room, stacked where there is not */
-.hero { position: relative; overflow: hidden; background-color: #101011; background-image: var(--dots); background-size: 14px 14px; }
+/* Plain near-black behind the banner photo, so nothing shows through in the moment before the photo arrives. */
+.hero { position: relative; overflow: hidden; background-color: #0e0e0f; }
 .hero-bg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 img.hero-bg, video.hero-bg { opacity: 0.55; }
 /* Per banner photo: which part to keep on narrow screens, and how strongly it shows. */
@@ -618,7 +619,7 @@ ol.strips { list-style: none; padding: 0; margin-bottom: 0; }
    ahead of it, like something dropped in a pond. Plays once (about 3.75 s) each time a dotted
    section comes into view, and is skipped when the visitor asks for less motion. */
 @property --ring { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
-.hero::before, .band-dots::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+.band-dots::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background-image: radial-gradient(rgba(222, 120, 46, 0.62) 1.3px, transparent 1.6px); background-size: 14px 14px;
   -webkit-mask-image: radial-gradient(circle at 75% 45%, transparent calc(var(--ring) - 54%), rgba(0, 0, 0, 0.3) calc(var(--ring) - 48%), transparent calc(var(--ring) - 42%), transparent calc(var(--ring) - 30%), rgba(0, 0, 0, 0.6) calc(var(--ring) - 24%), transparent calc(var(--ring) - 18%), transparent calc(var(--ring) - 6%), #000 var(--ring), transparent calc(var(--ring) + 6%));
   mask-image: radial-gradient(circle at 75% 45%, transparent calc(var(--ring) - 54%), rgba(0, 0, 0, 0.3) calc(var(--ring) - 48%), transparent calc(var(--ring) - 42%), transparent calc(var(--ring) - 30%), rgba(0, 0, 0, 0.6) calc(var(--ring) - 24%), transparent calc(var(--ring) - 18%), transparent calc(var(--ring) - 6%), #000 var(--ring), transparent calc(var(--ring) + 6%)); }

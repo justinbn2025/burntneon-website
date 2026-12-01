@@ -47,15 +47,15 @@
     each('.band > .wrap', function (el) { el.classList.add('reveal'); seen.observe(el); });
   }
   /* The dot texture ripples once when a dotted section comes into view.
-     Only the first two dotted sections on a page do this (the banner and the next one);
-     any after that keep the still texture. */
+     Only the first two dotted sections on a page do this; any after that keep the still texture.
+     (The banners used to carry the texture under their photos; they no longer do.) */
   if (!calm && 'IntersectionObserver' in window) {
     var pulse = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('pulse'); pulse.unobserve(en.target); }
       });
     }, { rootMargin: '0px 0px -35% 0px' });   /* fires once the section's top is about a third of the way up the screen, however tall the section is */
-    Array.prototype.slice.call(document.querySelectorAll('.hero, .band-dots'), 0, 2)
+    Array.prototype.slice.call(document.querySelectorAll('.band-dots'), 0, 2)
       .forEach(function (el) { pulse.observe(el); });
   }
   /* Background video: a visible pause button, and it starts paused for visitors who ask for less motion. */

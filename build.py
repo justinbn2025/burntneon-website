@@ -92,10 +92,11 @@ def media(src):
     return "audio/" + src
 
 
-def image(name, alt, cls, label):
-    """An image from static/img if it exists, else a dashed slot while drafting."""
+def image(name, alt, cls, label, first=False):
+    """An image from static/img if it exists, else a dashed slot while drafting. Images load as they come
+    near the screen, except `first` ones (the banner photo), which the browser is told to fetch straight away."""
     if name and (STATIC / "img" / name).exists():
-        return '<img class="%s" src="img/%s" alt="%s" loading="lazy">' % (cls, e(name), e(alt))
+        return '<img class="%s" src="img/%s" alt="%s" %s>' % (cls, e(name), e(alt), 'fetchpriority="high"' if first else 'loading="lazy"')
     missing("image: " + label)
     if SHOW:
         return '<div class="%s slot" role="img" aria-label="%s">%s</div>' % (cls, e(alt), e(label))
@@ -709,7 +710,7 @@ STACKED_HEROES = set()
 
 
 def hero(page, eyebrow, h1, lead, buttons, side, bg_alt, bg_label):
-    bg = image("hero-%s.jpg" % page, "", "hero-bg hero-bg-%s" % page, bg_label)   # decorative: empty alt
+    bg = image("hero-%s.jpg" % page, "", "hero-bg hero-bg-%s" % page, bg_label, first=True)   # decorative: empty alt
     if page == "home" and (STATIC / "video" / "hero-home.mp4").exists():
         bg = ('<video class="hero-bg" autoplay muted loop playsinline aria-hidden="true" tabindex="-1" poster="img/hero-home.jpg">'
               '<source src="video/hero-home.mp4" type="video/mp4"></video>'
