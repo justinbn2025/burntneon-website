@@ -216,6 +216,7 @@
   });
 
   /* 3. Single audio samples: <div class="player" data-src="...">. */
+  function fillTo(seek) { seek.style.setProperty('--p', (seek.value / 1000).toFixed(4)); }   // how far the position bar is filled
   function simplePlayer(button, src, name, timeEl, seek) {
     var audio = null, seeking = false, wired = false, shownOn = null, routed = canRoute(src), card = button.closest ? button.closest('.player') : null;
     function level() { if (audio && !routed) audio.volume = loud(); }
@@ -233,9 +234,13 @@
         button.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + name);
       }
       if (card) card.classList.toggle('is-playing', !!on);
-      if (timeEl && audio) timeEl.textContent = fmt(audio.currentTime) + (audio.duration ? ' / ' + fmt(audio.duration) : '');
+      if (timeEl && audio) {                              // under the bar: time played on the left, the length on the right
+        timeEl.firstChild.textContent = fmt(audio.currentTime);
+        timeEl.lastChild.textContent = audio.duration ? fmt(audio.duration) : '';
+      }
       if (seek && audio && audio.duration && !seeking) {
         seek.value = Math.round(audio.currentTime / audio.duration * 1000);
+        fillTo(seek);
         seek.setAttribute('aria-valuetext', fmt(audio.currentTime) + ' of ' + fmt(audio.duration));
       }
     }
@@ -256,7 +261,7 @@
       if (audio.paused) { wire(); stopOthers(stop); audio.play(); } else { audio.pause(); }
     });
     if (seek) {
-      seek.addEventListener('input', function () { seeking = true; });
+      seek.addEventListener('input', function () { seeking = true; fillTo(seek); });
       seek.addEventListener('change', function () {
         ready(); seeking = false;
         var go = function () { audio.currentTime = seek.value / 1000 * audio.duration; };
@@ -295,6 +300,7 @@
     function paintTime() {
       var t = pos();
       if (!s.seeking) seek.value = s.duration ? Math.round(t / s.duration * 1000) : 0;
+      fillTo(seek);
       if (s.duration) seek.setAttribute('aria-valuetext', fmt(t) + ' of ' + fmt(s.duration));
       time.textContent = s.duration ? fmt(t) + ' / ' + fmt(s.duration) : (s.loading ? 'Loading' : '0:00');
     }
@@ -373,7 +379,7 @@
     playBtn.addEventListener('click', function () { if (s.playing || s.want) pause(); else play(); });
     btn.before.addEventListener('click', function () { setActive('before'); });
     btn.after.addEventListener('click', function () { setActive('after'); });
-    seek.addEventListener('input', function () { s.seeking = true; });
+    seek.addEventListener('input', function () { s.seeking = true; fillTo(seek); });
     seek.addEventListener('change', function () {
       var t = seek.value / 1000 * s.duration;
       s.seeking = false;

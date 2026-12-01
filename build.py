@@ -396,7 +396,7 @@ def film_reel():
 
 
 def player(title, sub, src, label, foot="", extra=""):
-    """One audio sample: play button, title, time. `extra` is an optional third line in the details
+    """One audio sample: play button, title, then the position bar with the time under it. `extra` is an optional third line in the details
     (the role tags); `foot` an optional line under the progress bar (a callout)."""
     if not src:
         missing("audio: " + label)
@@ -406,8 +406,8 @@ def player(title, sub, src, label, foot="", extra=""):
     return ('<div class="player%s%s" data-src="%s" data-label="%s">'
             '<button class="play" type="button" aria-label="Play %s"%s>%s</button>'
             '<div class="player-meta"><div class="player-title">%s</div><div class="player-sub">%s</div>%s</div>'
-            '<span class="player-time">0:00</span>'
-            '<input class="player-seek" type="range" min="0" max="1000" value="0" aria-label="Position in %s"%s>%s</div>'
+            '<input class="player-seek" type="range" min="0" max="1000" value="0" aria-label="Position in %s"%s>'
+            '<span class="player-time"><span class="pt-now">0:00</span><span class="pt-all"></span></span>%s</div>'
             % ("" if src else " slot", " player-rich" if extra else "", e(media(src)) if src else "", e(label), e(label), off, PLAY, title, sub, extra,
                e(label), off, foot))
 
