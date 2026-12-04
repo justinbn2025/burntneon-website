@@ -269,6 +269,14 @@
       });
     }
   }
+  /* No right-click menu on the players, so "Save video as" / "Save audio as" is not one click away.
+     This only deters casual saving: anything a browser can play can still be saved by someone determined.
+     Links inside a player (a trailer, an episode) keep their normal menu. */
+  each('.rs, .player, .ab', function (el) {
+    el.addEventListener('contextmenu', function (ev) {
+      if (!(ev.target.closest && ev.target.closest('a'))) ev.preventDefault();
+    });
+  });
   each('.player[data-src]', function (el) {
     var src = el.getAttribute('data-src');
     if (src) simplePlayer(el.querySelector('.play'), src, el.getAttribute('data-label'), el.querySelector('.player-time'), el.querySelector('.player-seek'));

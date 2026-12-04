@@ -379,7 +379,7 @@ def film_reel():
     else:
         segs = '<button class="rs-seg rs-seek" type="button" data-start="0" aria-label="Skip to this point in the reel"><i></i></button>'
     html = ('<section class="reelband@@TITLED@@" id="reel" aria-label="%s">@@INTRO@@<div class="rs"@@CLIP@@>'
-            '<div class="rs-pic"><video class="rs-video" src="%s"%s preload="metadata" playsinline controls></video>'
+            '<div class="rs-pic"><video class="rs-video" src="%s"%s preload="metadata" playsinline controls controlslist="nodownload"></video>'
             '<button class="play rs-play" type="button" aria-label="Play the %s">%s</button></div>'
             '<div class="rs-ui"><div class="rs-row rs-head"><span class="rs-kicker">%s</span><span class="rs-title">%s</span></div>'
             '<div class="rs-row rs-ctl"><span class="rs-mine"%s><span class="rs-mine-label">%s</span><span class="rs-role">%s</span></span><span class="rs-time">0:00</span>@@VOL@@'
