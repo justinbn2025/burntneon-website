@@ -64,17 +64,29 @@ def room_for(g):
     if g in ("e2", "e4"): return room(0.5) * (2 if g == "e2" else 4)
     return room(LENGTH[g]) + (15 if g == "e" else 0)
 
-def curve(x1, y1, x2, y2, side, rise):
-    """A tie or slur: a thin crescent from one point to another, bulging up (side -1) or down (+1)."""
-    dx = x2 - x1; a, b = x1 + dx * 0.28, x2 - dx * 0.28
-    return ('<path d="M%s %sC%s %s %s %s %s %sC%s %s %s %s %s %sz"/>' % (
-        f(x1), f(y1), f(a), f(y1 + side * rise), f(b), f(y2 + side * rise), f(x2), f(y2),
-        f(b), f(y2 + side * (rise + 3.2)), f(a), f(y1 + side * (rise + 3.2)), f(x1), f(y1)))
+def curve(x1, y1, x2, y2, side, bow):
+    """A tie or slur: a crescent from one point to another, bowing up (side -1) or down (+1).
+
+    It is drawn as an engraver would: a round arch that leaves each end steeply, thickest in the
+    middle and tapering to a point at both ends. "bow" is how far the middle stands off the
+    straight line between the ends, measured square to that line so a sloping slur stays even."""
+    dx, dy = x2 - x1, y2 - y1; n = math.hypot(dx, dy)
+    nx, ny = -dy / n * side, dx / n * side          # unit normal on the bowing side
+    if ny * side < 0: nx, ny = -nx, -ny
+    def arc(h, back=False):
+        h /= 0.75                                   # a cubic peaks at three quarters of its handle height
+        p = (x1 + dx * 0.2 + nx * h, y1 + dy * 0.2 + ny * h)
+        q = (x2 - dx * 0.2 + nx * h, y2 - dy * 0.2 + ny * h)
+        if back: p, q = q, p
+        end = (x1, y1) if back else (x2, y2)
+        return "C%s %s %s %s %s %s" % (f(p[0]), f(p[1]), f(q[0]), f(q[1]), f(end[0]), f(end[1]))
+    return '<path d="M%s %s%s%sz"/>' % (f(x1), f(y1), arc(bow - 1.3), arc(bow + 1.3, True))
 
 def tie(n1, n2):
     side = 1 if n1["up"] else -1                    # away from the stems
-    y = n1["y"] + side * 6
-    return curve(n1["x"] + 11.5, y, n2["x"] - 11.5, y, side, 7)
+    y = n1["y"] + side * 7.5
+    x1, x2 = n1["x"] + 7, n2["x"] - 7
+    return curve(x1, y, x2, y, side, min(13, max(8, (x2 - x1) * 0.13)))
 
 def slur(ns):
     ups = [n["up"] for n in ns]
@@ -84,12 +96,14 @@ def slur(ns):
         return (n["x"] + 8.5, n["tip"]) if n["up"] else (n["x"], n["y"] - RY)
     pts = [edge(n) for n in ns]
     (x1, y1), (x2, y2) = pts[0], pts[-1]
-    y1 += side * 6; y2 += side * 6
-    rise = 9.0
+    y1 += side * 5; y2 += side * 5
+    bow = min(24, max(10, math.hypot(x2 - x1, y2 - y1) * 0.15))
     for x, y in pts[1:-1]:                          # lift the arch clear of the notes in between
-        chord = y1 + (y2 - y1) * (x - x1) / (x2 - x1)
-        rise = max(rise, (side * (y - chord) + 7) / 0.72)
-    return curve(x1, y1, x2, y2, side, rise)
+        t = (x - x1) / (x2 - x1)
+        chord = y1 + (y2 - y1) * t
+        shape = 4 * t * (1 - t)                     # roughly how much of the bow the arch has reached here
+        bow = max(bow, (side * (y - chord) + 6) / max(shape, 0.5))
+    return curve(x1, y1, x2, y2, side, bow)
 
 def f(v): return ("%.1f" % v).rstrip("0").rstrip(".")
 
