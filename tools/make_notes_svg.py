@@ -8,6 +8,9 @@ four beats; filled note heads always carry a stem; hollow heads are half notes (
 whole notes (without); eighth notes are beamed in pairs or fours inside one half of a bar, so a
 beam never crosses a barline or the middle of a bar; a lone eighth carries a flag and follows a
 dotted quarter; stems go up for notes below the middle line and down for notes on or above it.
+Rests count toward the four beats like notes: a whole rest hangs from the second line down and sits
+in the middle of its otherwise empty bar, a half rest sits on the middle line, and quarter and
+eighth rests stand where their beat falls.
 Change SEED for a different tune.
 """
 import math, random
@@ -25,12 +28,18 @@ STAVES = [(0, 0, 1900), (260, 150, 1700), (560, 300, 1500)]
 
 # One bar = a list of beats-long groups. q quarter, h half, w whole, 'h.' dotted half,
 # 'q.' dotted quarter, e a lone flagged eighth, e2 / e4 two or four beamed eighths.
+# Rests: qr quarter, hr half, wr whole (a whole bar), er eighth.
 BARS = [
     ["q", "q", "q", "q"], ["h", "q", "q"], ["q", "e2", "q", "q"], ["e2", "e2", "h"],
     ["h.", "q"], ["q.", "e", "h"], ["w"], ["e4", "h"], ["q", "q", "h"], ["e2", "q", "e2", "q"],
     ["h", "h"], ["q", "q", "e4"], ["h", "q.", "e"], ["e2", "q", "h"], ["q", "h", "q"],
+    # bars with rests
+    ["qr", "q", "q", "q"], ["q", "q", "qr", "q"], ["h", "hr"], ["hr", "q", "q"], ["wr"],
+    ["q", "qr", "h"], ["e2", "qr", "h"], ["q", "q", "q", "qr"], ["h.", "qr"], ["er", "e", "q", "h"],
+    ["h", "qr", "q"], ["e2", "q", "hr"],
 ]
-LENGTH = {"q": 1, "h": 2, "w": 4, "h.": 3, "q.": 1.5, "e": 0.5, "e2": 1, "e4": 2}
+LENGTH = {"q": 1, "h": 2, "w": 4, "h.": 3, "q.": 1.5, "e": 0.5, "e2": 1, "e4": 2,
+          "qr": 1, "hr": 2, "wr": 4, "er": 0.5}
 
 def f(v): return ("%.1f" % v).rstrip("0").rstrip(".")
 
@@ -63,6 +72,20 @@ def flag(x, tip, is_up):
 
 def dot(x, y, p):
     return '<circle cx="%s" cy="%s" r="2.7"/>' % (f(x + 17), f(y - HALF if p % 2 == 0 else y))     # a dot sits in a space
+
+def rest(kind, x, y0):
+    """A rest, drawn against the staff whose top line is at y0."""
+    if kind == "wr":      # a block hanging from the second line down
+        return '<rect x="%s" y="%s" width="19" height="7.4"/>' % (f(x - 9.5), f(y0 + SP))
+    if kind == "hr":      # a block sitting on the middle line
+        return '<rect x="%s" y="%s" width="19" height="7.4"/>' % (f(x - 9.5), f(y0 + 2 * SP - 7.4 + 1.4))
+    if kind == "qr":
+        d = ("M-2.6 0L5.6 10.6C2.4 14.4 1.6 18.6 6.2 25L5.2 26.2C1 23.4-4.6 25.6-0.4 33.6L-1.8 34.6"
+             "C-9 27.4-6.4 20.6 0.4 21.6L-6.4 12.6C-2.6 9.4-2.2 5.6-4.6 1.4z")
+        return '<path transform="translate(%s %s)" d="%s"/>' % (f(x), f(y0 + 10.5), d)
+    # eighth rest: a dot in the third space with a hook and a slanted stroke
+    d = "M6.6 0L8.6 0.4L1.6 22L-0.6 22L5 4.6C2.6 7.4-0.6 8.4-3.4 7.4L-3 5.6C0.6 6 4.4 4 6.6 0z"
+    return ('<g transform="translate(%s %s)"><circle cx="-3.6" cy="4.4" r="3.5"/><path d="%s"/></g>' % (f(x), f(y0 + 17.5), d))
 
 def beamed(xs, ys, ps):
     """Two or four eighths under one beam: one stem direction for the group, a gently sloped beam."""
@@ -104,6 +127,8 @@ def staff(x0, y0, length, rng):
                 ps = [pitch() for _ in range(n)]
                 xs = [x + i * BEAT / 2 for i in range(n)]; ys = [y0 + q * HALF for q in ps]
                 notes += [head(X, Y, "filled") for X, Y in zip(xs, ys)] + beamed(xs, ys, ps)
+            elif g.endswith("r"):
+                notes.append(rest(g, start + (BAR + 1.6) / 2 if g == "wr" else x, y0))
             else:
                 q = pitch(); y = y0 + q * HALF; is_up = up(q); tip = y - STEM if is_up else y + STEM
                 kind = "whole" if g == "w" else "half" if g in ("h", "h.") else "filled"
