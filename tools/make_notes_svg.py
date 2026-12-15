@@ -17,6 +17,10 @@ Rests: a whole rest hangs from the second line down, alone and centred in a narr
 rest sits on the middle line; quarter and eighth rests stand where their beat falls; a dotted
 quarter rest is a quarter rest with a dot in the third space.
 
+Ties and slurs: a tie joins two notes of the same pitch, here always across a barline, and is
+held as one note; a slur arches over notes of different pitches. Both curve on the side away
+from the stems (over the top when the stems point both ways).
+
 Spacing: each note or rest is given room according to how long it lasts, so a bar is filled from
 barline to barline and nothing is bunched at the left. The room grows by about 1.5 times each time
 the length doubles (an eighth 1, a quarter 1.5, a half 2.25, a whole 3.4), which is how engraved
@@ -38,13 +42,15 @@ STAVES = [(0, 0, 1900), (260, 150, 1700), (560, 300, 1500)]
 # The rhythm of every bar, staff by staff. q quarter, h half, w whole, 'h.' dotted half,
 # 'q.' dotted quarter, e a lone flagged eighth, e2 / e4 two or four beamed eighths.
 # Rests: qr quarter, 'qr.' dotted quarter, hr half, wr whole (a whole bar), er eighth.
+# A "~" after a note ties it to the next note, which then takes the same pitch.
+# "(" before a note starts a slur and ")" after a note ends it.
 RHYTHMS = [
-    [["h", "q", "q"], ["e2", "e2", "h"], ["q", "qr", "q", "q"], ["q.", "e", "h"], ["e4", "q", "q"],
+    [["h", "q", "q"], ["e2", "e2", "h"], ["q", "qr", "q", "q~"], ["q.", "e", "h"], ["(e4)", "q", "q"],
      ["h", "er", "e", "q"], ["q", "q", "h"], ["wr"], ["e2", "q", "h"], ["q", "q", "q", "q"]],
-    [["q", "q", "e2", "q"], ["h.", "q"], ["qr.", "e", "h"], ["e4", "e2", "q"], ["h", "hr"],
-     ["q", "q", "q", "q"], ["q", "q", "h"], ["w"], ["e2", "q", "h"]],
-    [["e2", "q", "h"], ["q", "q", "qr", "q"], ["h", "q.", "e"], ["er", "e", "q", "h"], ["e4", "h"],
-     ["h.", "qr"], ["q", "e2", "q", "q"], ["h", "h"]],
+    [["q", "q", "e2", "q"], ["(q", "q", "q)", "q"], ["qr.", "e", "h"], ["e4", "e2", "q~"], ["h", "hr"],
+     ["h.", "q"], ["q", "q", "h~"], ["w"], ["e2", "q", "h"]],
+    [["e2", "q", "h"], ["q", "q", "qr", "q~"], ["h", "(q.", "e)"], ["er", "e", "q", "h"],
+     ["q", "q", "e2", "q"], ["h.", "qr"], ["q", "e2", "q", "q"], ["h", "h"]],
 ]
 LENGTH = {"q": 1, "h": 2, "w": 4, "h.": 3, "q.": 1.5, "e": 0.5, "e2": 1, "e4": 2,
           "qr": 1, "qr.": 1.5, "hr": 2, "wr": 4, "er": 0.5}
@@ -52,6 +58,38 @@ LENGTH = {"q": 1, "h": 2, "w": 4, "h.": 3, "q.": 1.5, "e": 0.5, "e2": 1, "e4": 2
 def room(beats):
     """Width given to a note or rest lasting this many beats: 1.5 times wider for each doubling."""
     return UNIT * (beats / 0.5) ** math.log2(1.5)
+
+def room_for(g):
+    """Room for one symbol of a bar. A lone eighth gets extra, so its flag clears the next note."""
+    if g in ("e2", "e4"): return room(0.5) * (2 if g == "e2" else 4)
+    return room(LENGTH[g]) + (15 if g == "e" else 0)
+
+def curve(x1, y1, x2, y2, side, rise):
+    """A tie or slur: a thin crescent from one point to another, bulging up (side -1) or down (+1)."""
+    dx = x2 - x1; a, b = x1 + dx * 0.28, x2 - dx * 0.28
+    return ('<path d="M%s %sC%s %s %s %s %s %sC%s %s %s %s %s %sz"/>' % (
+        f(x1), f(y1), f(a), f(y1 + side * rise), f(b), f(y2 + side * rise), f(x2), f(y2),
+        f(b), f(y2 + side * (rise + 3.2)), f(a), f(y1 + side * (rise + 3.2)), f(x1), f(y1)))
+
+def tie(n1, n2):
+    side = 1 if n1["up"] else -1                    # away from the stems
+    y = n1["y"] + side * 6
+    return curve(n1["x"] + 11.5, y, n2["x"] - 11.5, y, side, 7)
+
+def slur(ns):
+    ups = [n["up"] for n in ns]
+    side = 1 if all(ups) else -1                    # under stem-up notes, otherwise over the top
+    def edge(n):                                    # the outermost point of a note on that side
+        if side == 1:  return (n["x"], n["y"] + RY)
+        return (n["x"] + 8.5, n["tip"]) if n["up"] else (n["x"], n["y"] - RY)
+    pts = [edge(n) for n in ns]
+    (x1, y1), (x2, y2) = pts[0], pts[-1]
+    y1 += side * 6; y2 += side * 6
+    rise = 9.0
+    for x, y in pts[1:-1]:                          # lift the arch clear of the notes in between
+        chord = y1 + (y2 - y1) * (x - x1) / (x2 - x1)
+        rise = max(rise, (side * (y - chord) + 7) / 0.72)
+    return curve(x1, y1, x2, y2, side, rise)
 
 def f(v): return ("%.1f" % v).rstrip("0").rstrip(".")
 
@@ -120,7 +158,7 @@ def beamed(xs, ys, ps):
     a, b = sx[0], sx[-1] + 2.2
     ya, yb = line(sx[0]), line(sx[-1])
     out.append('<path d="M%s %sL%s %sL%s %sL%s %sz"/>' % (f(a), f(ya), f(b), f(yb), f(b), f(yb + th), f(a), f(ya + th)))
-    return out
+    return out, is_up, [line(X) for X in sx]
 
 def staff(x0, y0, length, rhythms, rng):
     lines, notes, p = [], [], rng.randint(3, 7)
@@ -129,36 +167,48 @@ def staff(x0, y0, length, rhythms, rng):
         p = min(9, max(-1, p + rng.choice(steps)))      # stays inside the staff: no ledger lines
         return p
     start, k = x0 + 12, 0
+    played, tied, slurs, open_slur = [], [], [], None       # every note drawn, in order, for the ties and slurs
     while True:
         bar = rhythms[k % len(rhythms)]; k += 1
-        assert sum(LENGTH[g] for g in bar) == 4, bar
-        if bar == ["wr"]:                       # a silent bar is narrow, with its rest in the middle
+        names = [g.strip("()~") for g in bar]
+        assert sum(LENGTH[g] for g in names) == 4, bar
+        if names == ["wr"]:                     # a silent bar is narrow, with its rest in the middle
             width = 2 * LEAD + 2.2 * UNIT
-        else:                                   # every eighth inside a beamed group gets its own room
-            width = LEAD + sum(room(0.5) * (2 if g == "e2" else 4) if g in ("e2", "e4") else room(LENGTH[g]) for g in bar)
+        else:
+            width = LEAD + sum(room_for(g) for g in names)
         if start + width > x0 + length: break
         x = start + LEAD
-        for g in bar:
+        for mark, g in zip(bar, names):
+            first = len(played)
             if g in ("e2", "e4"):
                 n = 2 if g == "e2" else 4
                 ps = [pitch()] + [pitch((-2, -1, -1, 1, 1, 2)) for _ in range(n - 1)]      # beamed notes move by small steps
                 xs = [x + i * room(0.5) for i in range(n)]; ys = [y0 + q * HALF for q in ps]
-                notes += [head(X, Y, "filled") for X, Y in zip(xs, ys)] + beamed(xs, ys, ps)
-                x += n * room(0.5)
-                continue
-            if g.endswith("r") or g == "qr.":
+                marks, is_up, tips = beamed(xs, ys, ps)
+                notes += [head(X, Y, "filled") for X, Y in zip(xs, ys)] + marks
+                played += [dict(x=X, y=Y, up=is_up, tip=T) for X, Y, T in zip(xs, ys, tips)]
+            elif g.endswith("r") or g == "qr.":
                 notes.append(rest(g, start + width / 2 if g == "wr" else x, y0))
             else:
-                q = pitch(); y = y0 + q * HALF; is_up = up(q); tip = y - STEM if is_up else y + STEM
+                q = p if tied and tied[-1][1] is None else pitch()          # a tied note repeats the pitch before it
+                y = y0 + q * HALF; is_up = up(q); tip = y - STEM if is_up else y + STEM
                 kind = "whole" if g == "w" else "half" if g in ("h", "h.") else "filled"
                 hx = x + 2 if kind == "whole" else x
                 notes.append(head(hx, y, kind))
                 if kind != "whole": notes.append(stem(x, y, tip, is_up))
                 if g == "e": notes.append(flag(x, tip, is_up))
                 if g.endswith("."): notes.append(dot(x, y, q))
-            x += room(LENGTH[g])
+                played.append(dict(x=hx, y=y, up=is_up, tip=tip))
+                if tied and tied[-1][1] is None: tied[-1][1] = len(played) - 1
+            if len(played) > first:             # this symbol drew notes: open or close its marks
+                if mark.startswith("("): open_slur = first
+                if mark.endswith(")") or mark.endswith(")~"): slurs.append((open_slur, len(played) - 1)); open_slur = None
+                if mark.endswith("~"): tied.append([len(played) - 1, None])
+            x += room_for(g)
         start += width
         lines.append('<rect x="%s" y="%s" width="1.6" height="%s" class="l"/>' % (f(start), f(y0), f(4 * SP + 1.4)))
+    notes += [tie(played[a], played[b]) for a, b in tied if b is not None]
+    notes += [slur(played[a:b + 1]) for a, b in slurs if a is not None]
     # the staff stops at its last barline, so there is never an empty, unfinished bar at the end
     lines += ['<rect x="%s" y="%s" width="%s" height="1.4" class="l"/>' % (f(x0), f(y0 + i * SP), f(start + 1.6 - x0)) for i in range(5)]
     return "".join(lines), "".join(notes)
