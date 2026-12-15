@@ -3,15 +3,24 @@
 
 Run from the repo root:  python3 tools/make_notes_svg.py
 
-The music is made up, but the notation is correct. Every bar is in 4/4 and adds up to exactly
-four beats; filled note heads always carry a stem; hollow heads are half notes (with a stem) or
+The tune is made up, but the notation is correct.
+
+Rhythm: every bar is in 4/4 and adds up to exactly four beats, rests included. The rhythm of
+each bar is written out in RHYTHMS below; only the pitches are random (change SEED for others).
+
+Symbols: filled note heads always carry a stem; hollow heads are half notes (with a stem) or
 whole notes (without); eighth notes are beamed in pairs or fours inside one half of a bar, so a
-beam never crosses a barline or the middle of a bar; a lone eighth carries a flag and follows a
-dotted quarter; stems go up for notes below the middle line and down for notes on or above it.
-Rests count toward the four beats like notes: a whole rest hangs from the second line down and sits
-in the middle of its otherwise empty bar, a half rest sits on the middle line, and quarter and
-eighth rests stand where their beat falls.
-Change SEED for a different tune.
+beam never crosses a barline or the middle of a bar; a lone eighth carries a flag; stems go up
+for notes below the middle line and down for notes on or above it; a dot sits in a space.
+
+Rests: a whole rest hangs from the second line down, alone and centred in a narrow bar; a half
+rest sits on the middle line; quarter and eighth rests stand where their beat falls; a dotted
+quarter rest is a quarter rest with a dot in the third space.
+
+Spacing: each note or rest is given room according to how long it lasts, so a bar is filled from
+barline to barline and nothing is bunched at the left. The room grows by about 1.5 times each time
+the length doubles (an eighth 1, a quarter 1.5, a half 2.25, a whole 3.4), which is how engraved
+music is spaced, so busy bars come out wider than quiet ones.
 """
 import math, random
 from pathlib import Path
@@ -19,27 +28,30 @@ from pathlib import Path
 SEED = 11
 SP = 14.0                 # distance between staff lines
 HALF = SP / 2             # one step of pitch (line to space)
-BAR = 240.0               # width of one bar
-LEAD, BEAT = 30.0, 48.0   # space after a barline, then the width of one beat
+LEAD = 26.0               # room between a barline and the first note of the bar
+UNIT = 31.0               # room given to one eighth note; longer values get more (see room())
 STEM = 49.0               # 3.5 spaces
 RX, RY, TILT = 9.5, 6.8, -22
 # (x where the staff starts, y of its top line, length): three staves, as in the original design
 STAVES = [(0, 0, 1900), (260, 150, 1700), (560, 300, 1500)]
 
-# One bar = a list of beats-long groups. q quarter, h half, w whole, 'h.' dotted half,
+# The rhythm of every bar, staff by staff. q quarter, h half, w whole, 'h.' dotted half,
 # 'q.' dotted quarter, e a lone flagged eighth, e2 / e4 two or four beamed eighths.
-# Rests: qr quarter, hr half, wr whole (a whole bar), er eighth.
-BARS = [
-    ["q", "q", "q", "q"], ["h", "q", "q"], ["q", "e2", "q", "q"], ["e2", "e2", "h"],
-    ["h.", "q"], ["q.", "e", "h"], ["w"], ["e4", "h"], ["q", "q", "h"], ["e2", "q", "e2", "q"],
-    ["h", "h"], ["q", "q", "e4"], ["h", "q.", "e"], ["e2", "q", "h"], ["q", "h", "q"],
-    # bars with rests
-    ["qr", "q", "q", "q"], ["q", "q", "qr", "q"], ["h", "hr"], ["hr", "q", "q"], ["wr"],
-    ["q", "qr", "h"], ["e2", "qr", "h"], ["q", "q", "q", "qr"], ["h.", "qr"], ["er", "e", "q", "h"],
-    ["h", "qr", "q"], ["e2", "q", "hr"],
+# Rests: qr quarter, 'qr.' dotted quarter, hr half, wr whole (a whole bar), er eighth.
+RHYTHMS = [
+    [["h", "q", "q"], ["e2", "e2", "h"], ["q", "qr", "q", "q"], ["q.", "e", "h"], ["e4", "q", "q"],
+     ["h", "er", "e", "q"], ["q", "q", "h"], ["wr"], ["e2", "q", "h"], ["q", "q", "q", "q"]],
+    [["q", "q", "e2", "q"], ["h.", "q"], ["qr.", "e", "h"], ["e4", "e2", "q"], ["h", "hr"],
+     ["q", "q", "q", "q"], ["q", "q", "h"], ["w"], ["e2", "q", "h"]],
+    [["e2", "q", "h"], ["q", "q", "qr", "q"], ["h", "q.", "e"], ["er", "e", "q", "h"], ["e4", "h"],
+     ["h.", "qr"], ["q", "e2", "q", "q"], ["h", "h"]],
 ]
 LENGTH = {"q": 1, "h": 2, "w": 4, "h.": 3, "q.": 1.5, "e": 0.5, "e2": 1, "e4": 2,
-          "qr": 1, "hr": 2, "wr": 4, "er": 0.5}
+          "qr": 1, "qr.": 1.5, "hr": 2, "wr": 4, "er": 0.5}
+
+def room(beats):
+    """Width given to a note or rest lasting this many beats: 1.5 times wider for each doubling."""
+    return UNIT * (beats / 0.5) ** math.log2(1.5)
 
 def f(v): return ("%.1f" % v).rstrip("0").rstrip(".")
 
@@ -83,9 +95,11 @@ def rest(kind, x, y0):
         d = ("M-2.6 0L5.6 10.6C2.4 14.4 1.6 18.6 6.2 25L5.2 26.2C1 23.4-4.6 25.6-0.4 33.6L-1.8 34.6"
              "C-9 27.4-6.4 20.6 0.4 21.6L-6.4 12.6C-2.6 9.4-2.2 5.6-4.6 1.4z")
         return '<path transform="translate(%s %s)" d="%s"/>' % (f(x), f(y0 + 10.5), d)
+    if kind == "qr.":     # a quarter rest with a dot in the third space
+        return rest("qr", x, y0) + '<circle cx="%s" cy="%s" r="2.7"/>' % (f(x + 13), f(y0 + 1.5 * SP))
     # eighth rest: a dot in the third space with a hook and a slanted stroke
     d = "M6.6 0L8.6 0.4L1.6 22L-0.6 22L5 4.6C2.6 7.4-0.6 8.4-3.4 7.4L-3 5.6C0.6 6 4.4 4 6.6 0z"
-    return ('<g transform="translate(%s %s)"><circle cx="-3.6" cy="4.4" r="3.5"/><path d="%s"/></g>' % (f(x), f(y0 + 17.5), d))
+    return ('<g transform="translate(%s %s) scale(1.2)"><circle cx="-3.6" cy="4.4" r="3.5"/><path d="%s"/></g>' % (f(x), f(y0 + 16), d))
 
 def beamed(xs, ys, ps):
     """Two or four eighths under one beam: one stem direction for the group, a gently sloped beam."""
@@ -108,44 +122,50 @@ def beamed(xs, ys, ps):
     out.append('<path d="M%s %sL%s %sL%s %sL%s %sz"/>' % (f(a), f(ya), f(b), f(yb), f(b), f(yb + th), f(a), f(ya + th)))
     return out
 
-def staff(x0, y0, length, rng):
-    lines, notes, p, last = [], [], rng.randint(3, 7), None
-    def pitch():
+def staff(x0, y0, length, rhythms, rng):
+    lines, notes, p = [], [], rng.randint(3, 7)
+    def pitch(steps=(-3, -2, -1, -1, 1, 1, 2, 3)):
         nonlocal p
-        p = min(9, max(-1, p + rng.choice([-3, -2, -1, -1, 1, 1, 2, 3])))      # stays inside the staff: no ledger lines
+        p = min(9, max(-1, p + rng.choice(steps)))      # stays inside the staff: no ledger lines
         return p
-    start = x0 + 12
-    while start + BAR <= x0 + length:
-        lines.append('<rect x="%s" y="%s" width="1.6" height="%s" class="l"/>' % (f(start + BAR), f(y0), f(4 * SP + 1.4)))
-        bar = rng.choice([b for b in BARS if b is not last]); last = bar
-        assert sum(LENGTH[g] for g in bar) == 4
-        beat = 0.0
+    start, k = x0 + 12, 0
+    while True:
+        bar = rhythms[k % len(rhythms)]; k += 1
+        assert sum(LENGTH[g] for g in bar) == 4, bar
+        if bar == ["wr"]:                       # a silent bar is narrow, with its rest in the middle
+            width = 2 * LEAD + 2.2 * UNIT
+        else:                                   # every eighth inside a beamed group gets its own room
+            width = LEAD + sum(room(0.5) * (2 if g == "e2" else 4) if g in ("e2", "e4") else room(LENGTH[g]) for g in bar)
+        if start + width > x0 + length: break
+        x = start + LEAD
         for g in bar:
-            x = start + LEAD + beat * BEAT
             if g in ("e2", "e4"):
                 n = 2 if g == "e2" else 4
-                ps = [pitch() for _ in range(n)]
-                xs = [x + i * BEAT / 2 for i in range(n)]; ys = [y0 + q * HALF for q in ps]
+                ps = [pitch()] + [pitch((-2, -1, -1, 1, 1, 2)) for _ in range(n - 1)]      # beamed notes move by small steps
+                xs = [x + i * room(0.5) for i in range(n)]; ys = [y0 + q * HALF for q in ps]
                 notes += [head(X, Y, "filled") for X, Y in zip(xs, ys)] + beamed(xs, ys, ps)
-            elif g.endswith("r"):
-                notes.append(rest(g, start + (BAR + 1.6) / 2 if g == "wr" else x, y0))
+                x += n * room(0.5)
+                continue
+            if g.endswith("r") or g == "qr.":
+                notes.append(rest(g, start + width / 2 if g == "wr" else x, y0))
             else:
                 q = pitch(); y = y0 + q * HALF; is_up = up(q); tip = y - STEM if is_up else y + STEM
                 kind = "whole" if g == "w" else "half" if g in ("h", "h.") else "filled"
-                if kind == "whole": x += 2
-                notes.append(head(x, y, kind))
+                hx = x + 2 if kind == "whole" else x
+                notes.append(head(hx, y, kind))
                 if kind != "whole": notes.append(stem(x, y, tip, is_up))
                 if g == "e": notes.append(flag(x, tip, is_up))
                 if g.endswith("."): notes.append(dot(x, y, q))
-            beat += LENGTH[g]
-        start += BAR
+            x += room(LENGTH[g])
+        start += width
+        lines.append('<rect x="%s" y="%s" width="1.6" height="%s" class="l"/>' % (f(start), f(y0), f(4 * SP + 1.4)))
     # the staff stops at its last barline, so there is never an empty, unfinished bar at the end
     lines += ['<rect x="%s" y="%s" width="%s" height="1.4" class="l"/>' % (f(x0), f(y0 + i * SP), f(start + 1.6 - x0)) for i in range(5)]
     return "".join(lines), "".join(notes)
 
 def build():
     rng = random.Random(SEED)
-    parts = [staff(x, y, n, rng) for x, y, n in STAVES]
+    parts = [staff(x, y, n, r, rng) for (x, y, n), r in zip(STAVES, RHYTHMS)]
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 760" width="1500" height="760"><defs>'
             '<linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="760" x2="1500" y2="0">'
             '<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity=".2"/>'
